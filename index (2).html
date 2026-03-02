@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SingSaver TI — Reward Module Prototype V6</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; }
+    ::-webkit-scrollbar { display: none; }
+    @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+    @keyframes slideUp { from { transform: translateY(100%) } to { transform: translateY(0) } }
+    @keyframes scaleIn { from { opacity: 0; transform: translate(-50%, -50%) scale(0.95) } to { opacity: 1; transform: translate(-50%, -50%) scale(1) } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <script type="text/babel">
+    const { useState, useRef, useEffect } = React;
+
+    const C = {
+      brand: "#00668F", brandDark: "#004d6e", brandLight: "#E6F4FA",
+      autoColor: "#00668F", autoBg: "#F0F8FC", autoBorder: "#B8DFF0",
+      condYellow: "#B45309", condBg: "#FFFBEB", condBorder: "#FDE68A",
+      claimColor: "#00668F", claimBg: "#F0F8FC", claimBorder: "#B8DFF0",
+      gray50: "#f9fafb", gray100: "#f3f4f6", gray200: "#e5e7eb", gray300: "#d1d5db",
+      gray500: "#6b7280", gray600: "#4b5563", gray700: "#374151", gray900: "#111827",
+      white: "#ffffff",
+    };
+
+    const PRODUCTS = [
+      {
+        id: "msig-lite", insurer: "MSIG", plan: "Lite Plan", providerType: "e2e", price: "S$28.00",
+        coverage: { medical: "S$200,000", cancellation: "S$5,000", baggage: "S$3,000", localMedical: "S$15,000" },
+        promoBanner: null,
+        rewards: [
+          { id: "esim-discount", type: "auto", title: "50% Off + Free 1GB eSIM", shortTitle: "50% off + Free eSIM", icon: "📱", imageEmoji: "📱", value: null, timeBadge: null, fullDesc: "Enjoy 50% off and up to 1GB Free eSIM per policy purchased. No action needed — applied automatically.", conditions: [], validTill: "31 Mar 2026", tcs: ["Get 50% off and Up to 1GB Free eSIM (per policy purchased).", "Valid till 31 March 2026."] },
+          { id: "krisflyer", type: "conditional", title: "60,666 KrisFlyer Miles", shortTitle: "Get 60,666 KrisFly...", icon: "✈️", imageEmoji: "✈️", value: null, timeBadge: "Tue & Thu 8PM", fullDesc: "Get 60,666 KrisFlyer miles (equivalent to a round trip to Japan).", conditions: [{ icon: "🕗", text: "Purchase at 8PM on Tuesdays or Thursdays" }, { icon: "1️⃣", text: "First policy purchase only" }, { icon: "⏳", text: "Limited quantities — first come, first served" }], validTill: "12 Mar 2026", tcs: ["First policy purchase at 8PM every Tue & Thu gets 60,666 KrisFlyer miles.", "Refer to T&Cs for the full list of participating products.", "You may expect to receive reward within 120–150 days after purchase.", "Eligible product must be maintained in a valid state.", "Limited quantities available."] },
+          { id: "airtag-msig", type: "conditional", title: "Apple AirTag", shortTitle: "Worth S$45", icon: "🎯", imageEmoji: "🎯", value: "S$45", timeBadge: "Hourly drop", fullDesc: "First policy purchase at every hour with minimum $80 premiums gets an AirTag worth S$45.", conditions: [{ icon: "💰", text: "Minimum S$80 premium required" }, { icon: "🕐", text: "First purchase at every hour" }, { icon: "⏳", text: "Limited quantities — first come, first served" }], validTill: "31 Mar 2026", tcs: ["First policy purchase at every hour with minimum $80 premiums.", "You may expect to receive reward within 120–150 days after purchase.", "Valid till 31 March 2026.", "Limited quantities available."] },
+          { id: "lazada", type: "conditional", title: "Lazada Vouchers", shortTitle: "Worth S$10", icon: "🛒", imageEmoji: "🛒", value: "Up to S$50", timeBadge: "Min premium req.", fullDesc: "Lazada e-vouchers upon checkout. Value depends on your premium amount.", conditions: [{ icon: "💰", text: "Min S$75 premium → S$10 voucher (first 75 customers)" }, { icon: "💰", text: "Min S$145 premium → 3× S$10 vouchers (first 50)" }, { icon: "💰", text: "Min S$180 premium → 4× S$10 vouchers (first 40)" }, { icon: "💰", text: "Min S$230 premium → 5× S$10 vouchers (first 15)" }], validTill: "31 Mar 2026", tcs: ["$10 Lazada Voucher min $75 premium for first 75 customers.", "3x $10 Lazada Voucher min $145 premium for first 50 customers.", "4x $10 Lazada Voucher min $180 premium for first 40 customers.", "5x $10 Lazada Voucher min $230 premium for first 15 customers."] },
+          { id: "grab", type: "conditional", title: "S$10 Grab Voucher", shortTitle: "Up to S$50 Grab", icon: "🚗", imageEmoji: "🚗", value: "Up to S$50", timeBadge: "1–31 Mar", fullDesc: "Grab vouchers based on your premium amount. Valid 1–31 March 2026.", conditions: [{ icon: "💰", text: "Min S$90 premium → 1× S$10 Grab voucher (first 50 users)" }, { icon: "💰", text: "Min S$120 premium → 2× S$10 Grab vouchers (first 50 users)" }, { icon: "💰", text: "Min S$200 premium → 5× S$10 Grab vouchers (first 50 users)" }], validTill: "31 Mar 2026", tcs: ["1 x $10 Grab voucher min $90 premium, first 50 users.", "2 x $10 Grab voucher min $120 premium, first 50 users.", "5 x $10 Grab voucher min $200 premium, first 50 users.", "Valid 1–31 March 2026."] },
+        ],
+      },
+      {
+        id: "ge-basic", insurer: "Great Eastern", plan: "TravelCare – Basic", providerType: "clickout", price: "S$30.00",
+        coverage: { medical: "S$100,000", cancellation: "S$2,000", baggage: "S$3,000", localMedical: "S$15,000" },
+        promoBanner: "🎯 Hourly AirTag Drop + Score a trip to Japan! ✈️",
+        rewards: [
+          { id: "dyson-ge", type: "claimable", title: "Dyson Corrale", shortTitle: "Worth S$749", icon: "💫", imageEmoji: "💇", value: "S$749", timeBadge: null, fullDesc: "Get a Dyson Corrale with no minimum spend. Claim via reward form sent to your email after purchase.", conditions: [], validTill: "31 Mar 2026", tcs: [] },
+          { id: "airtag-ge", type: "conditional", title: "Apple AirTag", shortTitle: "Worth S$45", icon: "🎯", imageEmoji: "🎯", value: "S$45", timeBadge: "Hourly drop", fullDesc: "First policy purchase at every hour with minimum $80 premiums gets an AirTag worth S$45.", conditions: [{ icon: "💰", text: "Minimum S$80 premium required" }, { icon: "🕐", text: "First purchase at every hour" }, { icon: "⏳", text: "Limited quantities" }], validTill: "31 Mar 2026", tcs: ["First policy purchase at every hour with minimum $80 premiums.", "Valid till 31 March 2026.", "Limited quantities available."] },
+        ],
+      },
+    ];
+
+    /* ─── Helpers ─── */
+    function Badge({ text, variant = "auto" }) {
+      const map = { auto: { color: C.autoColor, bg: "#E6F4FA" }, conditional: { color: C.condYellow, bg: "#FEF3C7" }, claimable: { color: C.claimColor, bg: "#E6F4FA" }, provider: { color: C.gray600, bg: C.gray100 }, e2e: { color: C.autoColor, bg: "#E6F4FA" } };
+      const s = map[variant] || map.auto;
+      return <span style={{ display: "inline-flex", alignItems: "center", fontSize: 9.5, fontWeight: 700, letterSpacing: 0.4, color: s.color, background: s.bg, padding: "2px 8px", borderRadius: 100, textTransform: "uppercase", whiteSpace: "nowrap" }}>{text}</span>;
+    }
+
+    const typeConfig = {
+      auto: { label: "Always applied", color: C.autoColor, bg: "#E6F4FA", topBorder: C.autoColor, cardBg: C.autoBg, cardBorder: C.autoBorder },
+      conditional: { label: "Conditions apply", color: C.condYellow, bg: "#FEF3C7", topBorder: "#F59E0B", cardBg: C.condBg, cardBorder: C.condBorder },
+      claimable: { label: "Claim after purchase", color: C.claimColor, bg: "#E6F4FA", topBorder: C.claimColor, cardBg: C.claimBg, cardBorder: C.claimBorder },
+    };
+
+    /* ═══ REWARD TILE ═══ */
+    function RewardTile({ reward, isDesktop, onClickReward }) {
+      const tc = typeConfig[reward.type];
+      const [hovered, setHovered] = useState(false);
+      return (
+        <div
+          onClick={isDesktop ? () => onClickReward(reward) : undefined}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          style={{
+            flex: isDesktop ? "0 0 148px" : "0 0 130px",
+            borderRadius: 10, overflow: "hidden",
+            border: `1px solid ${tc.cardBorder}`, background: C.white,
+            scrollSnapAlign: "start",
+            cursor: isDesktop ? "pointer" : "default",
+            transition: "box-shadow 0.15s, transform 0.15s",
+            boxShadow: isDesktop && hovered ? "0 4px 16px rgba(0,0,0,0.12)" : "none",
+            transform: isDesktop && hovered ? "translateY(-2px)" : "none",
+          }}
+        >
+          <div style={{ height: 3, background: tc.topBorder }} />
+          <div style={{ padding: "6px 8px 0", display: "flex", justifyContent: "center" }}>
+            <span style={{ fontSize: 9, fontWeight: 700, color: "#dc2626", background: "#fef2f2", padding: "2px 8px", borderRadius: 100, textTransform: "uppercase", letterSpacing: 0.3, border: "1px solid #fecaca" }}>Limited time only</span>
+          </div>
+          <div style={{ height: isDesktop ? 80 : 70, display: "flex", alignItems: "center", justifyContent: "center", padding: "8px 12px" }}>
+            <span style={{ fontSize: isDesktop ? 44 : 40 }}>{reward.imageEmoji}</span>
+          </div>
+          <div style={{ padding: "6px 10px 10px", background: tc.cardBg, borderTop: `1px solid ${tc.cardBorder}`, textAlign: "center" }}>
+            <div style={{ fontSize: 11, color: C.gray700, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: 1.3 }}>{reward.shortTitle}</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4, marginTop: 4 }}>
+              <div style={{ width: 6, height: 6, borderRadius: "50%", background: tc.topBorder }} />
+              <span style={{ fontSize: 9, color: C.gray500, fontWeight: 500 }}>{tc.label}</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══ CAROUSEL ═══ */
+    function RewardCarousel({ rewards, isDesktop, onClickReward }) {
+      const scrollRef = useRef(null);
+      const [canScrollLeft, setCanScrollLeft] = useState(false);
+      const [canScrollRight, setCanScrollRight] = useState(false);
+      const checkScroll = () => { const el = scrollRef.current; if (!el) return; setCanScrollLeft(el.scrollLeft > 2); setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 2); };
+      useEffect(() => { setTimeout(checkScroll, 100); }, [isDesktop]);
+      const scroll = (dir) => { const el = scrollRef.current; if (!el) return; el.scrollBy({ left: dir * 170, behavior: "smooth" }); setTimeout(checkScroll, 300); };
+      return (
+        <div style={{ position: "relative" }}>
+          <div ref={scrollRef} onScroll={checkScroll} style={{ display: "flex", gap: 10, overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none", WebkitOverflowScrolling: "touch", padding: "2px 0" }}>
+            {rewards.map(r => <RewardTile key={r.id} reward={r} isDesktop={isDesktop} onClickReward={onClickReward} />)}
+          </div>
+          {canScrollLeft && <button onClick={() => scroll(-1)} style={{ position: "absolute", left: -12, top: "50%", transform: "translateY(-50%)", width: 30, height: 30, borderRadius: "50%", border: `1px solid ${C.gray200}`, background: C.white, cursor: "pointer", fontSize: 14, color: C.gray600, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 4px rgba(0,0,0,0.1)", zIndex: 2 }}>‹</button>}
+          {canScrollRight && <button onClick={() => scroll(1)} style={{ position: "absolute", right: -12, top: "50%", transform: "translateY(-50%)", width: 30, height: 30, borderRadius: "50%", border: `1px solid ${C.gray200}`, background: C.white, cursor: "pointer", fontSize: 14, color: C.gray600, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 4px rgba(0,0,0,0.1)", zIndex: 2 }}>›</button>}
+        </div>
+      );
+    }
+
+    /* ═══ SINGLE REWARD POPUP (Desktop only) ═══ */
+    function RewardPopup({ reward, product, onClose, onCheckAll }) {
+      const [showTcs, setShowTcs] = useState(false);
+      if (!reward) return null;
+      const tc = typeConfig[reward.type];
+      return (
+        <>
+          <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: 200, animation: "fadeIn 0.15s ease" }} />
+          <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 440, maxHeight: "80vh", background: C.white, borderRadius: 16, zIndex: 201, boxShadow: "0 8px 40px rgba(0,0,0,0.18)", display: "flex", flexDirection: "column", animation: "scaleIn 0.2s ease" }}>
+            {/* Header */}
+            <div style={{ padding: "20px 24px 16px", borderBottom: `1px solid ${C.gray100}` }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+                  <div style={{ width: 52, height: 52, borderRadius: 12, background: tc.cardBg, border: `1px solid ${tc.cardBorder}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>{reward.icon}</div>
+                  <div>
+                    <Badge text={tc.label} variant={reward.type} />
+                    <div style={{ fontWeight: 800, fontSize: 18, color: C.gray900, marginTop: 4 }}>{reward.title}</div>
+                    {reward.value && <div style={{ fontSize: 14, fontWeight: 700, color: tc.color, marginTop: 2 }}>{reward.value}</div>}
+                  </div>
+                </div>
+                <button onClick={onClose} style={{ width: 32, height: 32, borderRadius: "50%", border: "none", background: C.gray100, cursor: "pointer", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center", color: C.gray600, flexShrink: 0 }}>✕</button>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div style={{ padding: "20px 24px", overflowY: "auto", flex: 1 }}>
+              <p style={{ fontSize: 14, color: C.gray700, lineHeight: 1.6, margin: "0 0 18px" }}>{reward.fullDesc}</p>
+
+              {/* Eligibility — conditional */}
+              {reward.conditions.length > 0 && (
+                <div style={{ background: C.condBg, border: `1px solid ${C.condBorder}`, borderRadius: 10, padding: "14px 16px", marginBottom: 18 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: C.condYellow, marginBottom: 10 }}>How to become eligible?</div>
+                  {reward.conditions.map((c, i) => (
+                    <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: i < reward.conditions.length - 1 ? 8 : 0 }}>
+                      <span style={{ fontSize: 14, flexShrink: 0, lineHeight: 1.4 }}>{c.icon}</span>
+                      <span style={{ fontSize: 13.5, color: C.gray700, lineHeight: 1.5 }}>{c.text}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Auto-applied info */}
+              {reward.type === "auto" && (
+                <div style={{ background: C.autoBg, border: `1px solid ${C.autoBorder}`, borderRadius: 10, padding: "14px 16px", marginBottom: 18, display: "flex", alignItems: "center", gap: 10 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: "50%", background: "#d1fae5", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, flexShrink: 0 }}>✓</div>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: C.autoColor, lineHeight: 1.45 }}>This is applied automatically to every purchase. No action needed.</span>
+                </div>
+              )}
+
+              {/* Claimable info */}
+              {reward.type === "claimable" && product.providerType === "clickout" && (
+                <div style={{ background: C.claimBg, border: `1px solid ${C.claimBorder}`, borderRadius: 10, padding: "14px 16px", marginBottom: 18 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: C.claimColor, marginBottom: 10 }}>How to claim this reward</div>
+                  {[
+                    { n: "1", text: "Click \"Buy Now\" — you'll be redirected to the insurer's website" },
+                    { n: "2", text: "Complete your purchase on the insurer's site" },
+                    { n: "3", text: "Check your email for a reward claim link from SingSaver" },
+                    { n: "4", text: "Select your reward and submit the claim form" },
+                  ].map((s, i) => (
+                    <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: i < 3 ? 8 : 0 }}>
+                      <div style={{ width: 22, height: 22, borderRadius: "50%", background: i === 0 ? C.brand : C.gray100, color: i === 0 ? C.white : C.gray600, fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{s.n}</div>
+                      <span style={{ fontSize: 13, color: C.gray700, lineHeight: 1.45 }}>{s.text}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* T&Cs */}
+              {reward.tcs.length > 0 && (
+                <>
+                  <button onClick={() => setShowTcs(!showTcs)} style={{ background: "none", border: "none", color: C.brand, fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0, display: "flex", alignItems: "center", gap: 5 }}>
+                    See all Reward T&Cs <span style={{ fontSize: 11, transition: "transform 0.15s", transform: showTcs ? "rotate(180deg)" : "none" }}>▼</span>
+                  </button>
+                  {showTcs && (
+                    <ul style={{ margin: "10px 0 0", padding: "12px 0 0 18px", borderTop: `1px dashed ${C.gray200}`, fontSize: 13, color: C.gray500, lineHeight: 1.65 }}>
+                      {reward.tcs.map((t, i) => <li key={i} style={{ marginBottom: 3 }}>{t}</li>)}
+                    </ul>
+                  )}
+                </>
+              )}
+
+              {reward.validTill && <div style={{ fontSize: 12, color: C.gray500, marginTop: 14 }}>Valid till {reward.validTill}</div>}
+            </div>
+
+            {/* Footer */}
+            <div style={{ padding: "14px 24px", borderTop: `1px solid ${C.gray100}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <button onClick={() => { onClose(); onCheckAll(); }} style={{ background: "none", border: "none", color: C.brand, fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0 }}>
+                ← Check all rewards
+              </button>
+              <button style={{ padding: "10px 28px", borderRadius: 8, border: "none", background: C.brand, color: C.white, fontSize: 13, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+                {product.providerType === "e2e" ? "Buy Now →" : <>Buy Now <span style={{ fontSize: 11 }}>↗</span></>}
+              </button>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    /* ═══ ALL REWARDS MODAL (Desktop) ═══ */
+    function AllRewardsModal({ product, onClose }) {
+      const [expandedTcs, setExpandedTcs] = useState({});
+      if (!product) return null;
+      const grouped = { auto: product.rewards.filter(r => r.type === "auto"), conditional: product.rewards.filter(r => r.type === "conditional"), claimable: product.rewards.filter(r => r.type === "claimable") };
+      const sections = [
+        { key: "auto", items: grouped.auto, label: "Always Applied", desc: "These apply to every purchase — no extra steps or conditions." },
+        { key: "conditional", items: grouped.conditional, label: "Conditions Apply", desc: "You may be eligible for these — check the requirements below." },
+        { key: "claimable", items: grouped.claimable, label: "Claim After Purchase", desc: product.providerType === "clickout" ? "After purchasing on the insurer's site, you'll receive an email to select and claim your reward." : "After completing your purchase, you can claim these rewards." },
+      ];
+      return (
+        <>
+          <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: 200, animation: "fadeIn 0.15s ease" }} />
+          <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 480, maxHeight: "85vh", background: C.white, borderRadius: 16, zIndex: 201, boxShadow: "0 8px 40px rgba(0,0,0,0.18)", display: "flex", flexDirection: "column", animation: "scaleIn 0.2s ease" }}>
+            <div style={{ padding: "16px 24px 14px", borderBottom: `1px solid ${C.gray100}`, flexShrink: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div>
+                  <h2 style={{ fontSize: 17, fontWeight: 800, color: C.gray900, margin: "0 0 3px" }}>Your Rewards</h2>
+                  <p style={{ fontSize: 12, color: C.gray500, margin: 0 }}>Purchase <strong style={{ color: C.gray900 }}>{product.insurer} {product.plan}</strong> via SingSaver</p>
+                </div>
+                <button onClick={onClose} style={{ width: 30, height: 30, borderRadius: "50%", border: "none", background: C.gray100, cursor: "pointer", fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center", color: C.gray600 }}>✕</button>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+                {["auto", "conditional", "claimable"].map(type => { if (!grouped[type].length) return null; return <Badge key={type} text={typeConfig[type].label} variant={type} />; })}
+              </div>
+            </div>
+            <div style={{ overflowY: "auto", padding: "0 24px 32px", flex: 1 }}>
+              {sections.filter(s => s.items.length > 0).map((section) => {
+                const tc = typeConfig[section.key];
+                return (
+                  <div key={section.key} style={{ marginTop: 20 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                      <div style={{ width: 3, height: 16, borderRadius: 2, background: tc.topBorder }} />
+                      <span style={{ fontSize: 13, fontWeight: 700, color: tc.color, textTransform: "uppercase", letterSpacing: 0.5 }}>{section.label}</span>
+                    </div>
+                    <p style={{ fontSize: 12, color: C.gray500, margin: "0 0 10px", lineHeight: 1.5 }}>{section.desc}</p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      {section.items.map((reward) => (
+                        <div key={reward.id} style={{ background: tc.cardBg, border: `1px solid ${tc.cardBorder}`, borderRadius: 12, padding: "14px 16px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                            <span style={{ fontSize: 24 }}>{reward.icon}</span>
+                            <div style={{ flex: 1 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                                <span style={{ fontWeight: 700, fontSize: 14, color: C.gray900 }}>{reward.title}</span>
+                                {reward.value && <span style={{ fontSize: 12, fontWeight: 700, color: tc.color, background: C.white, padding: "1px 8px", borderRadius: 6, border: `1px solid ${tc.cardBorder}` }}>{reward.value}</span>}
+                              </div>
+                              {reward.timeBadge && <span style={{ display: "inline-block", marginTop: 3, fontSize: 10, fontWeight: 700, color: tc.color, background: tc.bg, padding: "1px 7px", borderRadius: 100, textTransform: "uppercase" }}>{reward.timeBadge}</span>}
+                            </div>
+                          </div>
+                          <p style={{ fontSize: 13, color: C.gray700, margin: "0 0 2px", lineHeight: 1.5 }}>{reward.fullDesc}</p>
+                          {reward.conditions.length > 0 && (
+                            <div style={{ background: C.condBg, border: `1px solid ${C.condBorder}`, borderRadius: 8, padding: "10px 12px", marginTop: 8 }}>
+                              <div style={{ fontSize: 10.5, fontWeight: 700, color: C.condYellow, textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 6 }}>Eligibility Requirements</div>
+                              {reward.conditions.map((c, i) => <div key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start", marginBottom: i < reward.conditions.length - 1 ? 5 : 0 }}><span style={{ fontSize: 12, flexShrink: 0 }}>{c.icon}</span><span style={{ fontSize: 12, color: C.gray700 }}>{c.text}</span></div>)}
+                            </div>
+                          )}
+                          {reward.tcs.length > 0 && (
+                            <>
+                              <button onClick={() => setExpandedTcs(prev => ({ ...prev, [reward.id]: !prev[reward.id] }))} style={{ background: "none", border: "none", color: C.brand, fontSize: 11.5, fontWeight: 600, cursor: "pointer", padding: "8px 0 0", display: "flex", alignItems: "center", gap: 4 }}>
+                                {expandedTcs[reward.id] ? "Hide" : "Show"} T&Cs <span style={{ fontSize: 8, transform: expandedTcs[reward.id] ? "rotate(180deg)" : "none", transition: "0.15s" }}>▼</span>
+                              </button>
+                              {expandedTcs[reward.id] && <ul style={{ margin: "6px 0 0", padding: "8px 0 0 16px", borderTop: `1px dashed ${tc.cardBorder}`, fontSize: 11.5, color: C.gray500, lineHeight: 1.6 }}>{reward.tcs.map((t, i) => <li key={i} style={{ marginBottom: 2 }}>{t}</li>)}</ul>}
+                            </>
+                          )}
+                          {reward.validTill && <div style={{ fontSize: 10.5, color: C.gray500, marginTop: 8 }}>Valid till {reward.validTill}</div>}
+                        </div>
+                      ))}
+                    </div>
+                    {section.key === "claimable" && product.providerType === "clickout" && (
+                      <div style={{ marginTop: 12, background: C.gray50, borderRadius: 10, padding: "14px 16px", border: `1px solid ${C.gray100}` }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: C.gray900, marginBottom: 10 }}>How to claim your reward</div>
+                        {[{ icon: "🔗", title: 'Click "Buy Now" below', desc: "You'll be redirected to the insurer's website." }, { icon: "🛒", title: "Complete your purchase", desc: "Buy your policy directly on the insurer's site." }, { icon: "📧", title: "Check your email", desc: "SingSaver will send you a reward claim link." }, { icon: "🎁", title: "Select & claim", desc: "Choose your preferred reward and submit the form." }].map((step, i) => (
+                          <div key={i} style={{ display: "flex", gap: 12 }}>
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 26, flexShrink: 0 }}>
+                              <div style={{ width: 26, height: 26, borderRadius: "50%", background: i === 0 ? C.brand : C.gray100, color: i === 0 ? C.white : C.gray600, fontSize: 11, display: "flex", alignItems: "center", justifyContent: "center" }}>{step.icon}</div>
+                              {i < 3 && <div style={{ width: 2, flex: 1, minHeight: 14, background: C.gray200, margin: "2px 0" }} />}
+                            </div>
+                            <div style={{ paddingBottom: i < 3 ? 10 : 0 }}><div style={{ fontSize: 12, fontWeight: 700, color: C.gray900 }}>{step.title}</div><div style={{ fontSize: 11, color: C.gray500 }}>{step.desc}</div></div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ padding: "14px 24px", borderTop: `1px solid ${C.gray100}`, flexShrink: 0 }}>
+              <button style={{ width: "100%", padding: "13px", borderRadius: 10, border: "none", background: C.brand, color: C.white, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+                {product.providerType === "e2e" ? "Buy Now →" : <>Buy Now <span style={{ fontSize: 12 }}>↗</span></>}
+              </button>
+              {product.providerType === "clickout" && <p style={{ fontSize: 10.5, color: C.gray500, textAlign: "center", margin: "6px 0 0" }}>You'll be redirected to {product.insurer}'s website</p>}
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    /* ═══ MOBILE DRAWER (unchanged) ═══ */
+    function MobileDrawer({ product, onClose }) {
+      const [expandedTcs, setExpandedTcs] = useState({});
+      if (!product) return null;
+      const grouped = { auto: product.rewards.filter(r => r.type === "auto"), conditional: product.rewards.filter(r => r.type === "conditional"), claimable: product.rewards.filter(r => r.type === "claimable") };
+      const sections = [
+        { key: "auto", items: grouped.auto, label: "Always Applied", desc: "These apply to every purchase — no extra steps or conditions." },
+        { key: "conditional", items: grouped.conditional, label: "Conditions Apply", desc: "You may be eligible for these — check the requirements below." },
+        { key: "claimable", items: grouped.claimable, label: "Claim After Purchase", desc: product.providerType === "clickout" ? "After purchasing on the insurer's site, you'll receive an email to select and claim your reward." : "After completing your purchase, you can claim these rewards." },
+      ];
+      return (
+        <>
+          <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 200, animation: "fadeIn 0.2s ease" }} />
+          <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, maxHeight: "90vh", background: C.white, borderRadius: "18px 18px 0 0", zIndex: 201, display: "flex", flexDirection: "column", animation: "slideUp 0.25s ease", boxShadow: "0 -4px 24px rgba(0,0,0,0.12)" }}>
+            <div style={{ padding: "12px 20px 14px", borderBottom: `1px solid ${C.gray100}`, flexShrink: 0 }}>
+              <div style={{ width: 36, height: 4, borderRadius: 2, background: C.gray300, margin: "0 auto 12px" }} />
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div>
+                  <h2 style={{ fontSize: 17, fontWeight: 800, color: C.gray900, margin: "0 0 3px" }}>Your Rewards</h2>
+                  <p style={{ fontSize: 12, color: C.gray500, margin: 0 }}>Purchase <strong style={{ color: C.gray900 }}>{product.insurer} {product.plan}</strong> via SingSaver</p>
+                </div>
+                <button onClick={onClose} style={{ width: 30, height: 30, borderRadius: "50%", border: "none", background: C.gray100, cursor: "pointer", fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center", color: C.gray600 }}>✕</button>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+                {["auto", "conditional", "claimable"].map(type => { if (!grouped[type].length) return null; return <Badge key={type} text={typeConfig[type].label} variant={type} />; })}
+              </div>
+            </div>
+            <div style={{ overflowY: "auto", padding: "0 20px 32px", flex: 1 }}>
+              {sections.filter(s => s.items.length > 0).map((section) => {
+                const tc = typeConfig[section.key];
+                return (
+                  <div key={section.key} style={{ marginTop: 20 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                      <div style={{ width: 3, height: 16, borderRadius: 2, background: tc.topBorder }} />
+                      <span style={{ fontSize: 13, fontWeight: 700, color: tc.color, textTransform: "uppercase", letterSpacing: 0.5 }}>{section.label}</span>
+                    </div>
+                    <p style={{ fontSize: 12, color: C.gray500, margin: "0 0 10px", lineHeight: 1.5 }}>{section.desc}</p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      {section.items.map((reward) => (
+                        <div key={reward.id} style={{ background: tc.cardBg, border: `1px solid ${tc.cardBorder}`, borderRadius: 12, padding: "14px 16px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                            <span style={{ fontSize: 24 }}>{reward.icon}</span>
+                            <div style={{ flex: 1 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                                <span style={{ fontWeight: 700, fontSize: 14, color: C.gray900 }}>{reward.title}</span>
+                                {reward.value && <span style={{ fontSize: 12, fontWeight: 700, color: tc.color, background: C.white, padding: "1px 8px", borderRadius: 6, border: `1px solid ${tc.cardBorder}` }}>{reward.value}</span>}
+                              </div>
+                              {reward.timeBadge && <span style={{ display: "inline-block", marginTop: 3, fontSize: 10, fontWeight: 700, color: tc.color, background: tc.bg, padding: "1px 7px", borderRadius: 100, textTransform: "uppercase" }}>{reward.timeBadge}</span>}
+                            </div>
+                          </div>
+                          <p style={{ fontSize: 13, color: C.gray700, margin: "0 0 2px", lineHeight: 1.5 }}>{reward.fullDesc}</p>
+                          {reward.conditions.length > 0 && (
+                            <div style={{ background: C.condBg, border: `1px solid ${C.condBorder}`, borderRadius: 8, padding: "10px 12px", marginTop: 8 }}>
+                              <div style={{ fontSize: 10.5, fontWeight: 700, color: C.condYellow, textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 6 }}>Eligibility Requirements</div>
+                              {reward.conditions.map((c, i) => <div key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start", marginBottom: i < reward.conditions.length - 1 ? 5 : 0 }}><span style={{ fontSize: 12, flexShrink: 0 }}>{c.icon}</span><span style={{ fontSize: 12, color: C.gray700 }}>{c.text}</span></div>)}
+                            </div>
+                          )}
+                          {reward.tcs.length > 0 && (
+                            <>
+                              <button onClick={() => setExpandedTcs(prev => ({ ...prev, [reward.id]: !prev[reward.id] }))} style={{ background: "none", border: "none", color: C.brand, fontSize: 11.5, fontWeight: 600, cursor: "pointer", padding: "8px 0 0", display: "flex", alignItems: "center", gap: 4 }}>
+                                {expandedTcs[reward.id] ? "Hide" : "Show"} T&Cs <span style={{ fontSize: 8, transform: expandedTcs[reward.id] ? "rotate(180deg)" : "none", transition: "0.15s" }}>▼</span>
+                              </button>
+                              {expandedTcs[reward.id] && <ul style={{ margin: "6px 0 0", padding: "8px 0 0 16px", borderTop: `1px dashed ${tc.cardBorder}`, fontSize: 11.5, color: C.gray500, lineHeight: 1.6 }}>{reward.tcs.map((t, i) => <li key={i} style={{ marginBottom: 2 }}>{t}</li>)}</ul>}
+                            </>
+                          )}
+                          {reward.validTill && <div style={{ fontSize: 10.5, color: C.gray500, marginTop: 8 }}>Valid till {reward.validTill}</div>}
+                        </div>
+                      ))}
+                    </div>
+                    {section.key === "claimable" && product.providerType === "clickout" && (
+                      <div style={{ marginTop: 12, background: C.gray50, borderRadius: 10, padding: "14px 16px", border: `1px solid ${C.gray100}` }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: C.gray900, marginBottom: 10 }}>How to claim your reward</div>
+                        {[{ icon: "🔗", title: 'Click "Buy Now" below', desc: "You'll be redirected to the insurer's website." }, { icon: "🛒", title: "Complete your purchase", desc: "Buy your policy directly on the insurer's site." }, { icon: "📧", title: "Check your email", desc: "SingSaver will send you a reward claim link." }, { icon: "🎁", title: "Select & claim", desc: "Choose your preferred reward and submit the form." }].map((step, i) => (
+                          <div key={i} style={{ display: "flex", gap: 12 }}>
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 26, flexShrink: 0 }}>
+                              <div style={{ width: 26, height: 26, borderRadius: "50%", background: i === 0 ? C.brand : C.gray100, color: i === 0 ? C.white : C.gray600, fontSize: 11, display: "flex", alignItems: "center", justifyContent: "center" }}>{step.icon}</div>
+                              {i < 3 && <div style={{ width: 2, flex: 1, minHeight: 14, background: C.gray200, margin: "2px 0" }} />}
+                            </div>
+                            <div style={{ paddingBottom: i < 3 ? 10 : 0 }}><div style={{ fontSize: 12, fontWeight: 700, color: C.gray900 }}>{step.title}</div><div style={{ fontSize: 11, color: C.gray500 }}>{step.desc}</div></div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ padding: "12px 20px", borderTop: `1px solid ${C.gray100}`, background: C.white, flexShrink: 0 }}>
+              <button style={{ width: "100%", padding: "13px", borderRadius: 10, border: "none", background: C.brand, color: C.white, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+                {product.providerType === "e2e" ? "Buy Now →" : <>Buy Now <span style={{ fontSize: 12 }}>↗</span></>}
+              </button>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    /* ═══ REWARD MODULE ═══ */
+    function RewardModule({ product, isDesktop, onSeeAllRewards, onClickReward }) {
+      const [open, setOpen] = useState(true);
+      const maxValue = product.rewards.reduce((max, r) => { if (!r.value) return max; const m = r.value.match(/\d[\d,]*/); return Math.max(max, m ? parseInt(m[0].replace(",", "")) : 0); }, 0);
+      return (
+        <div style={{ borderTop: `1px solid ${C.gray100}` }}>
+          <button onClick={() => setOpen(!open)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 16px", background: C.brandLight, border: "none", cursor: "pointer" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={{ fontSize: 15 }}>🎁</span>
+              <span style={{ fontWeight: 700, fontSize: 13, color: C.brand }}>SingSaver Rewards{maxValue > 0 && <span style={{ fontWeight: 500, fontSize: 12, color: C.brandDark }}> up to S${maxValue}</span>}</span>
+            </span>
+            <span style={{ fontSize: 10, color: C.brand, transform: open ? "rotate(180deg)" : "none", transition: "0.15s" }}>▼</span>
+          </button>
+          {open && (
+            <div style={{ padding: "12px 16px 14px" }}>
+              <p style={{ fontSize: 12, color: C.gray600, margin: "0 0 10px", lineHeight: 1.45 }}>Purchase via SingSaver to redeem any of these rewards</p>
+              <RewardCarousel rewards={product.rewards} isDesktop={isDesktop} onClickReward={(r) => onClickReward(r, product)} />
+              <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+                {["auto", "conditional", "claimable"].map(type => { const count = product.rewards.filter(r => r.type === type).length; if (!count) return null; const tc = typeConfig[type]; return <div key={type} style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: "50%", background: tc.topBorder }} /><span style={{ fontSize: 10, color: C.gray500 }}>{tc.label} ({count})</span></div>; })}
+              </div>
+              <button onClick={() => onSeeAllRewards(product)} style={{ display: "flex", alignItems: "center", gap: 4, background: "none", border: "none", color: C.brand, fontSize: 12, fontWeight: 600, cursor: "pointer", padding: "10px 0 0" }}>
+                {isDesktop ? "Check all rewards →" : "See the full reward and offer details →"}
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function CoveragePill({ label, value }) {
+      return <div style={{ flex: "1 1 calc(50% - 6px)" }}><div style={{ fontSize: 9.5, color: C.gray500, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 1 }}>{label}</div><div style={{ fontSize: 14, fontWeight: 700, color: C.gray900 }}>{value}</div></div>;
+    }
+
+    function ProductCard({ product, isDesktop, onSeeAllRewards, onClickReward }) {
+      return (
+        <div style={{ background: C.white, borderRadius: 14, border: `1px solid ${C.gray200}`, overflow: "hidden", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
+          {product.promoBanner && <div style={{ padding: "8px 16px", background: "linear-gradient(135deg, #f0fdf4, #ecfdf5)", borderBottom: `1px solid ${C.autoBorder}`, fontSize: 12.5, fontWeight: 600, color: C.gray900 }}>{product.promoBanner}</div>}
+          <div style={{ padding: "14px 16px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <div style={{ width: 38, height: 38, borderRadius: 8, background: C.gray100, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 10, color: C.brand, flexShrink: 0 }}>{product.insurer.slice(0, 4)}</div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 14.5, color: C.gray900 }}>{product.insurer} {product.plan}</div>
+                <div style={{ marginTop: 2 }}><Badge text={product.providerType === "e2e" ? "Buy here" : "Click-out"} variant={product.providerType === "e2e" ? "e2e" : "provider"} /></div>
+              </div>
+            </div>
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
+              <div style={{ fontSize: 20, fontWeight: 800, color: C.gray900 }}>{product.price}</div>
+              <div style={{ fontSize: 10, color: C.gray500 }}>per person</div>
+            </div>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 12px", padding: "10px 16px 12px", background: C.gray50, borderTop: `1px solid ${C.gray100}`, borderBottom: `1px solid ${C.gray100}` }}>
+            <CoveragePill label="Medical" value={product.coverage.medical} />
+            <CoveragePill label="Cancellation" value={product.coverage.cancellation} />
+            <CoveragePill label="Baggage" value={product.coverage.baggage} />
+            <CoveragePill label="Local Medical" value={product.coverage.localMedical} />
+          </div>
+          <RewardModule product={product} isDesktop={isDesktop} onSeeAllRewards={onSeeAllRewards} onClickReward={onClickReward} />
+          <div style={{ padding: "12px 16px", borderTop: `1px solid ${C.gray100}`, display: "flex", gap: 10 }}>
+            <button style={{ flex: 1, background: "none", border: `1px solid ${C.gray200}`, borderRadius: 8, padding: "10px 0", fontSize: 12, fontWeight: 600, color: C.gray700, cursor: "pointer" }}>Details</button>
+            <button style={{ flex: 2, background: C.brand, border: "none", borderRadius: 8, padding: "10px 0", fontSize: 13, fontWeight: 700, color: C.white, cursor: "pointer" }}>
+              {product.providerType === "e2e" ? "Buy Now →" : <>Buy Now <span style={{ fontSize: 11 }}>↗</span></>}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══ APP ═══ */
+    function App() {
+      const [viewMode, setViewMode] = useState("mobile");
+      const [drawerProduct, setDrawerProduct] = useState(null);
+      const [allRewardsProduct, setAllRewardsProduct] = useState(null);
+      const [popupData, setPopupData] = useState(null);
+      const isDesktop = viewMode === "desktop";
+
+      const handleClickReward = (reward, product) => {
+        if (isDesktop) {
+          setPopupData({ reward, product });
+        }
+      };
+
+      const handleSeeAllRewards = (product) => {
+        if (isDesktop) {
+          setAllRewardsProduct(product);
+        } else {
+          setDrawerProduct(product);
+        }
+      };
+
+      return (
+        <div style={{ minHeight: "100vh", background: "#f0f3f7" }}>
+          {/* Top bar */}
+          <div style={{ background: C.white, borderBottom: `1px solid ${C.gray200}`, padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontWeight: 800, fontSize: 18, color: C.brand }}>SingSaver</span>
+              <Badge text="Prototype V6" variant="conditional" />
+            </div>
+            <div style={{ display: "flex", gap: 3, background: C.gray100, borderRadius: 8, padding: 3 }}>
+              {[{ key: "mobile", icon: "📱", label: "Mobile" }, { key: "desktop", icon: "🖥️", label: "Desktop" }].map(v => (
+                <button key={v.key} onClick={() => { setViewMode(v.key); setDrawerProduct(null); setAllRewardsProduct(null); setPopupData(null); }} style={{
+                  padding: "6px 16px", borderRadius: 6, border: "none", fontSize: 12, fontWeight: 600,
+                  cursor: "pointer", background: viewMode === v.key ? C.white : "transparent",
+                  color: viewMode === v.key ? C.gray900 : C.gray500,
+                  boxShadow: viewMode === v.key ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                  transition: "all 0.15s",
+                }}>{v.icon} {v.label}</button>
+              ))}
+            </div>
+          </div>
+
+          {/* Content frame */}
+          <div style={{ maxWidth: isDesktop ? 740 : 390, margin: "0 auto", padding: "16px 12px 80px", transition: "max-width 0.3s ease" }}>
+            <div style={{ marginBottom: 14 }}>
+              <h1 style={{ fontSize: 19, fontWeight: 800, color: C.gray900, margin: "0 0 3px" }}>Travel Insurance</h1>
+              <p style={{ fontSize: 12, color: C.gray500, margin: 0 }}>Japan · 5 days · 2 travellers · 15 Mar 2026</p>
+            </div>
+
+            {isDesktop && (
+              <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: "10px 14px", fontSize: 11.5, color: "#1e40af", lineHeight: 1.55, marginBottom: 14 }}>
+                <strong>🖥️ Desktop view:</strong> Click any reward tile to see its details in a focused popup. Use <strong>"Check all rewards"</strong> to see everything grouped by type.
+              </div>
+            )}
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {PRODUCTS.map(p => (
+                <ProductCard key={p.id} product={p} isDesktop={isDesktop} onSeeAllRewards={handleSeeAllRewards} onClickReward={handleClickReward} />
+              ))}
+            </div>
+          </div>
+
+          {/* Desktop: single reward popup */}
+          {popupData && isDesktop && (
+            <RewardPopup
+              reward={popupData.reward}
+              product={popupData.product}
+              onClose={() => setPopupData(null)}
+              onCheckAll={() => { setPopupData(null); setTimeout(() => setAllRewardsProduct(popupData.product), 100); }}
+            />
+          )}
+
+          {/* Desktop: all rewards modal */}
+          {allRewardsProduct && isDesktop && (
+            <AllRewardsModal
+              product={allRewardsProduct}
+              onClose={() => setAllRewardsProduct(null)}
+            />
+          )}
+
+          {/* Mobile: drawer */}
+          {drawerProduct && !isDesktop && (
+            <MobileDrawer product={drawerProduct} onClose={() => setDrawerProduct(null)} />
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
